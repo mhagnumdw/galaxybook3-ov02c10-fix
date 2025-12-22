@@ -152,14 +152,14 @@ Run:
 ```bash
 libcameraify Discord
 ```
-##Notes / maintenance
+## Notes / maintenance
 Kernel updates
 Because this is an out-of-tree module, you must rebuild it after every kernel update.
 If you want it to rebuild automatically, consider:
 DKMS packaging (recommended long-term)
 A simple rebuild script
 Fedora-specific approaches (akmods style packaging)
-##Credits
+## Credits
 Original baseline driver: Intel IPU6 out-of-tree drivers
 https://github.com/intel/ipu6-drivers
 Fixes/patches in this repo: adapted for Galaxy Book3 + OV02C10 behavior (26 MHz clock + proper selection/crop + orientation controls)
