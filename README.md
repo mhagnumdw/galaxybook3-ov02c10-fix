@@ -71,45 +71,66 @@ sudo dnf install -y \
   libcamera-tools
 ```
 Note: if you use Secure Boot, unsigned kernel modules may not load unless you sign them or disable Secure Boot.
-Build & install the fixed driver module
-1) Download ov02c10.c in its own folder
-2) Create a Makefile by running these commands in the same folder
-```bash
-cat > Makefile <<'EOF'
-obj-m := ov02c10.o
+## Installation (Fedora with Akmod)
 
-KDIR := /usr/src/kernels/$(shell uname -r)
-PWD  := $(shell pwd)
+This repository provides an `akmod` package for Fedora systems. This is the recommended way to install the driver, as it will automatically rebuild the module for new kernels.
 
-all:
-	$(MAKE) -C $(KDIR) M=$(PWD) modules
+### Prerequisites
 
-clean:
-	$(MAKE) -C $(KDIR) M=$(PWD) clean
-EOF
-```
-3) Build
+You need to have the RPM Fusion repository enabled. If you don't have it, you can enable it with:
+
 ```bash
-make clean
-make -j"$(nproc)"
+sudo dnf install -y https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
 ```
-4) Install (override the in-tree / packaged module)
+
+You also need the build tools:
+
 ```bash
-sudo install -D -m 0644 ov02c10.ko /lib/modules/$(uname -r)/updates/ov02c10.ko
-sudo depmod -a
+sudo dnf install -y akmods kernel-devel gcc make
 ```
-reboot, verify after reboot
-```bash
-modinfo -n ov02c10
-```
-It should point to:
-/lib/modules/<kernel>/updates/ov02c10.ko
-Check kernel logs:
-```bash
-dmesg | grep -i ov02c10
-```
-If your system uses 26 MHz, you should NOT see an error like:
-external clock 26000000 is not supported
+
+### Build and Install
+
+1.  **Download the repository**
+
+    You can either clone this repository or download the source code as a zip file.
+
+2.  **Build the RPMs**
+
+    In the root of the repository, run the following command to build the `kmod` and `akmod` RPMs:
+
+    ```bash
+    rpmbuild -bb akmod-ov02c10.spec
+    ```
+
+    The RPMs will be created in `~/rpmbuild/RPMS/`.
+
+3.  **Install the RPMs**
+
+    Install the newly built RPMs:
+
+    ```bash
+    sudo dnf install -y ~/rpmbuild/RPMS/x86_64/kmod-ov02c10-*.rpm ~/rpmbuild/RPMS/x86_64/akmod-ov02c10-*.rpm
+    ```
+
+4.  **Reboot**
+
+    After rebooting, the `ov02c10` module should be loaded automatically. You can verify this with:
+
+    ```bash
+    modinfo -n ov02c10
+    ```
+
+    It should point to a path under `/lib/modules/`.
+
+    You can also check the kernel logs:
+
+    ```bash
+    dmesg | grep -i ov02c10
+    ```
+
+    You should not see any errors about an unsupported clock.
+
 ## Userspace: PipeWire vs V4L2 (why some apps work and others don’t)
 
 Modern Linux desktops typically route camera access through **PipeWire** (especially for portals / sandboxing). That means:
